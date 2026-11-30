@@ -88,6 +88,9 @@ export function extractHeadings(content: string): HeadingItem[] {
 export function excerpt(content: string, length = 130) {
   const text = content
     .replace(/```[\s\S]*?```/g, "")
+    .replace(/^\s*\[animation:[^\]]+\]\s*$/gm, "")
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, "")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/[#>*_[\]()`|-]/g, "")
     .replace(/\s+/g, " ")
     .trim();

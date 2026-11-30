@@ -1,7 +1,10 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
+import { Link } from "react-router-dom";
 import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
+import { slugify } from "../../content-loader/markdown";
 
 const LazyAnimationRenderer = lazy(() => import("../animations/AnimationRenderer"));
 
@@ -43,6 +46,15 @@ function MarkdownBlock({ content }: { content: string }) {
   return <MarkdownContent content={content} />;
 }
 
+function extractPlainText(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(extractPlainText).join("");
+  if (node && typeof node === "object" && "props" in node) {
+    return extractPlainText((node as { props?: { children?: ReactNode } }).props?.children);
+  }
+  return "";
+}
+
 function MarkdownContent({ content }: { content: string }) {
   if (!content.trim()) return null;
 
@@ -51,9 +63,9 @@ function MarkdownContent({ content }: { content: string }) {
       remarkPlugins={[remarkGfm]}
       rehypePlugins={[rehypeSlug]}
       components={{
-        h1: ({ children }) => <h1 className="mb-6 text-4xl font-semibold leading-tight text-slate-950 dark:text-white">{children}</h1>,
-        h2: ({ children }) => <h2 className="mb-4 mt-10 text-2xl font-semibold text-slate-950 dark:text-white">{children}</h2>,
-        h3: ({ children }) => <h3 className="mb-3 mt-7 text-xl font-semibold text-slate-950 dark:text-white">{children}</h3>,
+        h1: ({ children, id }) => <h1 id={slugify(extractPlainText(children)) || id} className="scroll-mt-24 mb-6 text-4xl font-semibold leading-tight text-slate-950 dark:text-white">{children}</h1>,
+        h2: ({ children, id }) => <h2 id={slugify(extractPlainText(children)) || id} className="scroll-mt-24 mb-4 mt-10 text-2xl font-semibold text-slate-950 dark:text-white">{children}</h2>,
+        h3: ({ children, id }) => <h3 id={slugify(extractPlainText(children)) || id} className="scroll-mt-24 mb-3 mt-7 text-xl font-semibold text-slate-950 dark:text-white">{children}</h3>,
         p: ({ children }) => <p className="my-4 text-base leading-8 text-slate-700 dark:text-slate-300">{children}</p>,
         ul: ({ children }) => <ul className="my-4 list-disc space-y-2 pl-6 text-slate-700 dark:text-slate-300">{children}</ul>,
         ol: ({ children }) => <ol className="my-4 list-decimal space-y-2 pl-6 text-slate-700 dark:text-slate-300">{children}</ol>,
@@ -64,7 +76,16 @@ function MarkdownContent({ content }: { content: string }) {
         table: ({ children }) => <div className="my-6 overflow-x-auto rounded-xl border border-slate-200 dark:border-white/10"><table className="w-full border-collapse text-sm">{children}</table></div>,
         th: ({ children }) => <th className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-left font-semibold text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-white">{children}</th>,
         td: ({ children }) => <td className="border-b border-slate-100 px-4 py-3 leading-7 text-slate-700 dark:border-white/10 dark:text-slate-300">{children}</td>,
-        a: ({ children, href }) => <a href={href} className="font-medium text-blue-700 underline decoration-blue-200 underline-offset-4 dark:text-cyan-300">{children}</a>,
+        a: ({ children, href }) => {
+          const linkClass = "font-medium text-blue-700 underline decoration-blue-200 underline-offset-4 dark:text-cyan-300";
+          if (href && href.startsWith("/")) {
+            return <Link to={href} className={linkClass}>{children}</Link>;
+          }
+          if (href && /^https?:\/\//.test(href)) {
+            return <a href={href} target="_blank" rel="noreferrer" className={linkClass}>{children}</a>;
+          }
+          return <a href={href} className={linkClass}>{children}</a>;
+        },
         img: ({ src, alt, title }) => <img src={src || ""} alt={alt || ""} title={title} loading="lazy" className="my-6 w-full rounded-lg border border-slate-200 bg-white shadow-sm dark:border-white/10" />,
       }}
     >
@@ -208,7 +229,7 @@ function InteractiveQuiz({ raw, quizId }: { raw: string; quizId: string }) {
 
   return (
     <section className="my-10 rounded-2xl border border-blue-100 bg-blue-50/70 p-5 dark:border-cyan-300/20 dark:bg-cyan-300/10">
-      <h2 id="自测题" className="mb-4 text-2xl font-semibold text-slate-950 dark:text-white">自测题</h2>
+      <h2 id={slugify("自测题")} className="scroll-mt-24 mb-4 text-2xl font-semibold text-slate-950 dark:text-white">自测题</h2>
       <div className="space-y-5">
         {questions.map((item) => {
           const current = answers[item.id];
@@ -221,7 +242,7 @@ function InteractiveQuiz({ raw, quizId }: { raw: string; quizId: string }) {
           return (
             <article key={item.id} className="rounded-xl border border-white bg-white p-4 shadow-sm dark:border-white/10 dark:bg-slate-950/60">
               <div className="mb-2 flex flex-wrap items-center gap-2">
-                <h3 className="m-0 text-lg font-semibold text-slate-950 dark:text-white">{item.id}</h3>
+                <h3 id={slugify(item.id)} className="scroll-mt-24 m-0 text-lg font-semibold text-slate-950 dark:text-white">{item.id}</h3>
                 <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700 dark:bg-cyan-300/10 dark:text-cyan-200">{item.type}</span>
               </div>
               <p className="my-3 leading-7 text-slate-700 dark:text-slate-300">{item.question}</p>
