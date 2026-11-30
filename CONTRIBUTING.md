@@ -14,13 +14,21 @@
 
 如果需要修改 `src/`，请保持最小范围，只处理加载、路由、搜索、类型或渲染问题。
 
-## 新增课程
+## 新增与更新课程
 
 课程放在：
 
 ```text
 content/course/<stage-slug>/<lesson-slug>.md
 ```
+
+如要新增空白课程骨架，请运行脚手架命令（仅当目标文件不存在时创建，不会覆盖已有正文）：
+
+```bash
+node scripts/deepen-content.mjs --scaffold content/course/<stage-slug>/<lesson-slug>.md --title "课程标题"
+```
+
+生成后请完整替换所有 `<!-- TODO: ... -->` 占位。严禁使用通用模板批量生成正文，严禁通过仅替换课名或同义改写来凑字数。共享术语解释请优先交叉引用 `/glossary/<slug>`，可复用文档结构请引用 `/templates/<slug>`；若多节课沿用同一业务背景，每节课必须推进不同的产品决策、技术协作点或交付物。
 
 每节课必须包含 frontmatter：
 
@@ -50,6 +58,7 @@ deliverables:
 - AI 产品经理视角
 - 案例拆解
 - 方法论
+- 工作产出示例（推荐）
 - 常见误区
 - 本节练习
 - 本节作业
@@ -57,7 +66,7 @@ deliverables:
 - 延伸学习
 - 本节小结
 
-自测题至少 5 道，并提供答案和解析。练习至少 3 个，尽量让学习者能产出可放入作品集的材料。
+自测题至少 5 道，严格遵循 `### 题目 N`、`类型：`、`问题：`、`选项（A./B./C./D.）`、`答案：`、`解析：` 格式，确保交互式测验组件可正确解析。练习至少 3 个，尽量让学习者能产出可放入作品集的材料。
 
 ## 新增实战项目
 
@@ -116,14 +125,17 @@ content/projects/<project-slug>.md
 - 不提交个人隐私、密钥、私有接口、真实客户数据。
 - 案例可以参考公开产品体验，但必须用自己的语言重新组织。
 
-## 提交流程
+## 提交流程与自检
 
 1. 修改内容前先阅读 [docs/content-style-guide.md](./docs/content-style-guide.md)。
-2. 保持文件名、slug、frontmatter 与现有结构一致。
-3. 提交前运行：
+2. 保持文件名、slug、frontmatter（特别是 `stage` 与 `lesson` 顺序及进度标识）与现有结构一致。
+3. 如需刷新内容统计表，可运行 `node scripts/deepen-content.mjs`（只读扫描 `content/` 并更新 `docs/content-audit.md`，不会覆盖任何课程正文）。
+4. 提交前依次运行自检与构建，确保动画占位、本地图片、跨课重复度检测和站点打包全部通过：
 
 ```bash
+npm run content:verify
+npm run content:audit
 npm run build
 ```
 
-4. PR 描述中说明修改范围、验证方式和是否新增图片占位。
+5. PR 描述中说明修改范围、验证方式、重复检测结果和是否新增图片占位。

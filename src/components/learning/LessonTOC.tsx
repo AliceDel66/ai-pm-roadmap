@@ -9,7 +9,7 @@ interface LessonTOCProps {
 export function LessonTOC({ lesson, completed, onComplete }: LessonTOCProps) {
   return (
     <aside className="hidden w-64 shrink-0 lg:block">
-      <div className="sticky top-24 space-y-4">
+      <div className="sticky top-24 max-h-[calc(100vh-7rem)] space-y-4 overflow-y-auto pr-1">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-white/5">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">本节目标</p>
           <ul className="mt-3 space-y-2">

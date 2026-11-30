@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { analyzeDuplicates, formatDuplicateReport } from "./lib/duplicate-detector.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "..");
@@ -14,6 +15,7 @@ const contentTargets = [
 
 const animationIndexPath = path.join(repoRoot, "src/data/animations/index.ts");
 const animationPattern = /^\s*\[animation:([^\]]+)\]\s*$/gm;
+const generatedImagePattern = /!\[[^\]]*\]\((\/images\/generated\/[^)\s]+?\.png)(?:\s+"[^"]*")?\)/g;
 
 async function collectMarkdownFiles(targets) {
   const files = [];
@@ -58,6 +60,7 @@ async function getRegisteredAnimationIds() {
 function extractAnimationIds(markdown) {
   const ids = [];
   let match;
+  animationPattern.lastIndex = 0;
 
   while ((match = animationPattern.exec(markdown)) !== null) {
     ids.push(match[1].trim());
@@ -124,12 +127,24 @@ function toRelativePath(filePath) {
   return path.relative(repoRoot, filePath).replace(/\\/g, "/");
 }
 
+async function fileExists(targetPath) {
+  try {
+    await fs.access(targetPath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const markdownFiles = await collectMarkdownFiles(contentTargets);
+const courseMarkdownFiles = await collectMarkdownFiles(["content/course"]);
 const registeredAnimationIds = await getRegisteredAnimationIds();
 
 const missingAnimations = [];
 const unknownAnimations = [];
 const duplicateBlocks = [];
+const missingImages = [];
+const unfinishedTodos = [];
 let animationPlaceholderCount = 0;
 
 for (const filePath of markdownFiles) {
@@ -150,15 +165,34 @@ for (const filePath of markdownFiles) {
   }
 
   const duplicates = findDuplicateBlocks(markdown);
-
   for (const duplicate of duplicates) {
     duplicateBlocks.push({ file: relativePath, ...duplicate });
   }
+
+  generatedImagePattern.lastIndex = 0;
+  let imgMatch;
+  while ((imgMatch = generatedImagePattern.exec(markdown)) !== null) {
+    const publicRel = imgMatch[1].replace(/^\/+/, "");
+    const absImgPath = path.join(repoRoot, "public", publicRel);
+    if (!(await fileExists(absImgPath))) {
+      missingImages.push({ file: relativePath, imageUrl: imgMatch[1] });
+    }
+  }
+
+  if (markdown.includes("<!-- TODO:")) {
+    unfinishedTodos.push(relativePath);
+  }
 }
+
+const duplicateAnalysis = analyzeDuplicates({
+  files: courseMarkdownFiles,
+  repoRoot,
+});
 
 console.log(`Checked ${markdownFiles.length} markdown files.`);
 console.log(`Found ${animationPlaceholderCount} animation placeholders.`);
 console.log(`Registered ${registeredAnimationIds.size} animation ids.`);
+console.log(formatDuplicateReport(duplicateAnalysis));
 
 if (missingAnimations.length > 0) {
   console.error("\nFiles missing animation placeholders:");
@@ -183,10 +217,27 @@ if (duplicateBlocks.length > 0) {
   }
 }
 
+if (missingImages.length > 0) {
+  console.error("\nMissing local image files referenced by markdown:");
+  for (const item of missingImages) {
+    console.error(`- ${item.file}: ${item.imageUrl}`);
+  }
+}
+
+if (unfinishedTodos.length > 0) {
+  console.error("\nFiles still containing scaffold TODO markers:");
+  for (const file of unfinishedTodos) {
+    console.error(`- ${file}`);
+  }
+}
+
 const hasErrors =
   missingAnimations.length > 0 ||
   unknownAnimations.length > 0 ||
-  duplicateBlocks.length > 0;
+  duplicateBlocks.length > 0 ||
+  missingImages.length > 0 ||
+  unfinishedTodos.length > 0 ||
+  duplicateAnalysis.summary.errorCount > 0;
 
 if (hasErrors) {
   process.exit(1);
