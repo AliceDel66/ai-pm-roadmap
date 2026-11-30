@@ -51,9 +51,11 @@ function generateAuditDocument() {
       const raw = fs.readFileSync(file, "utf8");
       const { frontmatter, body } = splitMarkdown(raw);
       const title = frontmatterValue(frontmatter, "title", path.basename(file));
+      const status = frontmatterValue(frontmatter, "status", "").toLowerCase();
       const rel = path.relative(root, file).replace(/\\/g, "/");
       const isIndex = path.basename(file) === "index.md";
-      return `| ${rel} | ${title} | ${chineseCount(body)} | ${isIndex ? "阶段首页" : "已人工修订"} | ${body.includes("## 本节练习") ? "是" : isIndex ? "不适用" : "否"} | ${body.includes("## 本节作业") ? "是" : isIndex ? "不适用" : "否"} | ${body.includes("## 自测题") ? "是" : isIndex ? "不适用" : "否"} | ${body.includes("答案：") && body.includes("解析：") ? "是" : isIndex ? "不适用" : "否"} |`;
+      const statusLabel = isIndex ? "阶段首页" : status === "draft" ? "建设中" : "已人工修订";
+      return `| ${rel} | ${title} | ${chineseCount(body)} | ${statusLabel} | ${body.includes("## 本节练习") ? "是" : isIndex ? "不适用" : "否"} | ${body.includes("## 本节作业") ? "是" : isIndex ? "不适用" : "否"} | ${body.includes("## 自测题") ? "是" : isIndex ? "不适用" : "否"} | ${body.includes("答案：") && body.includes("解析：") ? "是" : isIndex ? "不适用" : "否"} |`;
     })
     .join("\n");
 

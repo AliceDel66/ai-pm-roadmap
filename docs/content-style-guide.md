@@ -17,6 +17,11 @@
 5. 学完能产出什么作品集材料？
 6. 这个能力如何和 Prompt、RAG、Agent、模型成本、技术协作或商业化连接？
 
+同时严守以下两条质量底线：
+
+- **目标、交付物与练习闭环一致**：frontmatter 中声明的每一条 `objectives` 和 `deliverables`，都必须在正文讲解、本节练习/作业及自测题中落到实处，避免“标题和目标拉高期待、正文却套用通用原则”。
+- **宁短勿水，先扎实再标完成**：禁止为凑字数堆砌通用段落或仅替换课题名生成套版内容；公共结构与前情串联允许保留，但需明显区分于本节新增教学内容。如果某节仍在补充案例或练习，可先在 frontmatter 标注 `status: draft`，待讲透后再移除 `draft` 标记。
+
 ## 课程写作结构
 
 课程正文建议使用以下结构：
@@ -156,10 +161,11 @@ deliverables:
 
 提交内容前请确认：
 
-- 文件名、slug 和 frontmatter 正确。
+- 文件名、slug 和 frontmatter 正确（未完成课程先标注 `status: draft`）。
 - 标题层级清晰，没有连续空标题。
+- frontmatter 中的 `objectives` 和 `deliverables` 均在正文、练习、作业和自测题中得到具体讲解与训练，无跨课照搬或仅替换课名的套版段落。
 - 图片占位包含建议文件名、用途和生图提示词。
 - 课程有练习、作业、自测题和小结。
 - 模板可以直接复制使用。
 - 术语对新手友好，并说明产品场景。
-- 已运行 `npm run build`。
+- 已运行 `npm run content:verify`、`npm run content:audit` 与 `npm run build`。
